@@ -1,0 +1,112 @@
+[
+  {
+    "layout": "naive",
+    "query": "one_day_revenue",
+    "median_ms": 41.9,
+    "files": 1,
+    "row_groups": 38,
+    "row_groups_total": 38,
+    "rows_scanned": 4625263,
+    "mb_scanned": 32.66
+  },
+  {
+    "layout": "partitioned",
+    "query": "one_day_revenue",
+    "median_ms": 13.5,
+    "files": 1,
+    "row_groups": 13,
+    "row_groups_total": 13,
+    "rows_scanned": 1358500,
+    "mb_scanned": 9.15
+  },
+  {
+    "layout": "optimised",
+    "query": "one_day_revenue",
+    "median_ms": 4.1,
+    "files": 1,
+    "row_groups": 1,
+    "row_groups_total": 11,
+    "rows_scanned": 131072,
+    "mb_scanned": 0.45
+  },
+  {
+    "layout": "naive",
+    "query": "one_day_select_star",
+    "median_ms": 470.6,
+    "files": 1,
+    "row_groups": 38,
+    "row_groups_total": 38,
+    "rows_scanned": 4625263,
+    "mb_scanned": 177.09
+  },
+  {
+    "layout": "partitioned",
+    "query": "one_day_select_star",
+    "median_ms": 313.9,
+    "files": 1,
+    "row_groups": 13,
+    "row_groups_total": 13,
+    "rows_scanned": 1358500,
+    "mb_scanned": 50.2
+  },
+  {
+    "layout": "optimised",
+    "query": "one_day_select_star",
+    "median_ms": 284.2,
+    "files": 1,
+    "row_groups": 1,
+    "row_groups_total": 11,
+    "rows_scanned": 131072,
+    "mb_scanned": 4.15
+  },
+  {
+    "layout": "naive",
+    "query": "month_zone_revenue",
+    "median_ms": 23.4,
+    "files": 1,
+    "row_groups": 38,
+    "row_groups_total": 38,
+    "rows_scanned": 4625263,
+    "mb_scanned": 9.69
+  },
+  {
+    "layout": "partitioned",
+    "query": "month_zone_revenue",
+    "median_ms": 10.9,
+    "files": 1,
+    "row_groups": 16,
+    "row_groups_total": 16,
+    "rows_scanned": 1909476,
+    "mb_scanned": 4.0
+  },
+  {
+    "layout": "optimised",
+    "query": "month_zone_revenue",
+    "median_ms": 10.1,
+    "files": 1,
+    "row_groups": 16,
+    "row_groups_total": 16,
+    "rows_scanned": 1909476,
+    "mb_scanned": 4.0
+  },
+  {
+    "layout": "delta_200_small_files",
+    "query": "one_day_delta",
+    "median_ms": 53.9,
+    "files": 200,
+    "row_groups": 200,
+    "row_groups_total": 200,
+    "rows_scanned": 1909476,
+    "mb_scanned": 20.6
+  },
+  {
+    "layout": "delta_after_optimize_zorder",
+    "query": "one_day_delta",
+    "median_ms": 5.4,
+    "files": 1,
+    "row_groups": 1,
+    "row_groups_total": 2,
+    "rows_scanned": 1048576,
+    "mb_scanned": 3.91
+  }
+]

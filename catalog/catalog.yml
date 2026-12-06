@@ -1,0 +1,166 @@
+# Machine-readable data catalog: ownership, classification, SLAs, retention, lineage.
+# Validated in CI by `tlc catalog-validate` (see src/tlc_lakehouse/catalog.py).
+version: 1
+classification_levels:
+  public: Published by NYC TLC; no access restriction.
+  internal: Derived or operational fields; analysts and engineers.
+  restricted: Quasi-identifiers or row-level lineage; data engineering only, never in marts.
+datasets:
+- name: bronze.yellow_trips
+  layer: bronze
+  location: data/lake/bronze/yellow_trips
+  format: delta
+  partitioned_by:
+  - source_partition
+  owner: mobility-data-engineering
+  classification: restricted
+  retention: 90 days of versions; files as delivered
+  sla:
+    freshness: within 24h of the TLC monthly release
+  description: Source files landed as delivered, typed, plus lineage columns (run_id, batch_id, source_file, source_sha256,
+    source_row_number, ingested_at).
+  lineage:
+    upstream:
+    - tlc.yellow_tripdata_{YYYY-MM}
+- name: silver.yellow_trips
+  layer: silver
+  location: data/lake/silver/yellow_trips
+  format: delta
+  partitioned_by:
+  - pickup_year_month
+  sorted_by:
+  - pickup_at
+  owner: mobility-data-engineering
+  classification: restricted
+  retention: 7 days of time travel (VACUUM 168h)
+  sla:
+    freshness: within 24h of the TLC monthly release
+    max_quarantine_rate: 5%
+  description: Contract-validated trips (contract yellow_trips v1.0.0).
+  lineage:
+    upstream:
+    - bronze.yellow_trips
+  columns:
+    trip_key:
+      classification: restricted
+      description: 'Deterministic row key: sha256(source file hash : row number). Links back to the exact source
+        row.'
+    trip_token:
+      classification: internal
+      description: Keyed hash of trip_key; the only trip identifier published to marts.
+    pickup_at:
+      classification: restricted
+      description: Exact pickup timestamp. Quasi-identifier when combined with zones.
+    dropoff_at:
+      classification: restricted
+      description: Exact drop-off timestamp. Quasi-identifier when combined with zones.
+    pu_location_id:
+      classification: internal
+      description: Pickup taxi zone (1-265). Zone level only - no coordinates since 2016.
+    do_location_id:
+      classification: internal
+      description: Drop-off taxi zone (1-265).
+    vendor_id:
+      classification: public
+      description: Technology provider code.
+    passenger_count:
+      classification: public
+      description: Driver-entered passenger count.
+    trip_distance:
+      classification: public
+      description: Miles reported by the taximeter.
+    rate_code_id:
+      classification: public
+      description: Final rate code.
+    store_and_fwd_flag:
+      classification: public
+      description: Trip held in vehicle memory before sending (Y/N).
+    payment_type:
+      classification: public
+      description: Payment method code.
+    fare_amount:
+      classification: public
+      description: Time-and-distance fare.
+    extra:
+      classification: public
+      description: Surcharges.
+    mta_tax:
+      classification: public
+      description: MTA tax.
+    tip_amount:
+      classification: public
+      description: Credit card tip.
+    tolls_amount:
+      classification: public
+      description: Tolls.
+    improvement_surcharge:
+      classification: public
+      description: Improvement surcharge.
+    total_amount:
+      classification: public
+      description: Total charged (excludes cash tips).
+    congestion_surcharge:
+      classification: public
+      description: Congestion surcharge.
+    airport_fee:
+      classification: public
+      description: Airport fee.
+    batch_id:
+      classification: internal
+      description: Deterministic batch (lineage).
+    ingested_at:
+      classification: internal
+      description: When the source file was ingested.
+    pickup_year_month:
+      classification: public
+      description: Partition key.
+- name: quarantine.yellow_trips
+  layer: quarantine
+  location: data/lake/quarantine/yellow_trips
+  format: delta
+  partitioned_by:
+  - source_partition
+  owner: mobility-data-engineering
+  classification: restricted
+  retention: until reviewed, max 1 year
+  description: Rows that broke the contract, with reason codes (reasons VARCHAR[]).
+  lineage:
+    upstream:
+    - bronze.yellow_trips
+- name: marts.fact_trips
+  layer: mart
+  location: 'warehouse.duckdb: marts.fact_trips'
+  format: duckdb table (dbt incremental)
+  owner: mobility-analytics
+  classification: internal
+  retention: 7 years
+  sla:
+    freshness: available by 06:00 UTC after the monthly load
+  description: Trip fact; exact timestamps generalised to date + hour; identifier is trip_token.
+  lineage:
+    upstream:
+    - silver.yellow_trips
+    - marts.dim_zone
+    - marts.dim_date
+    - seeds
+  documented_in: dbt/models/marts/_marts.yml
+- name: marts.agg_zone_daily
+  layer: mart
+  location: 'warehouse.duckdb: marts.agg_zone_daily'
+  format: duckdb table (dbt incremental)
+  owner: mobility-analytics
+  classification: internal
+  description: Daily revenue per pickup zone for dashboards.
+  lineage:
+    upstream:
+    - marts.fact_trips
+  documented_in: dbt/models/marts/_marts.yml
+- name: marts.dim_zone
+  layer: mart
+  owner: mobility-data-engineering
+  classification: public
+  description: SCD Type 2 taxi zones.
+  lineage:
+    upstream:
+    - lake.zones
+  documented_in: dbt/models/marts/_marts.yml

@@ -1,0 +1,47 @@
+# Full pipeline on a real month of official TLC Parquet (~3M rows): ingest, dbt build,
+# reconciliation, SLA and benchmarks. Separate from CI so an upstream download outage never
+# turns the main badge red.
+name: E2E on real TLC data
+
+on:
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "Months to load (YYYY-MM or YYYY-MM..YYYY-MM)"
+        default: "2024-01"
+  schedule:
+    - cron: "17 5 3 * *"  # monthly, after the TLC release window
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TLC_SOURCE: official
+      TLC_DATA_DIR: ${{ github.workspace }}/data
+      TLC_TOKEN_SECRET: ${{ secrets.TLC_TOKEN_SECRET || 'ci-only-secret' }}
+      TLC_ALERT_WEBHOOK_URL: ${{ secrets.TLC_ALERT_WEBHOOK_URL }}
+      MONTHS: ${{ inputs.months || '2024-01' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -e ".[dev]"
+      - name: Ingest (download, Bronze, Silver, quarantine, source reconciliation)
+        run: tlc ingest "$MONTHS"
+      - name: Re-run is a no-op (idempotency)
+        run: |
+          tlc ingest "$MONTHS" > rerun.jsonl
+          ! grep -v '"status": "skipped"' rerun.jsonl
+      - name: dbt build
+        run: cd dbt && dbt build --profiles-dir .
+      - name: Reconcile marts to Silver
+        run: tlc reconcile-marts "$MONTHS"
+      - name: Benchmarks
+        run: tlc benchmark --repeats 3 && cat benchmarks/RESULTS.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Run log
+        if: always()
+        run: tlc runs

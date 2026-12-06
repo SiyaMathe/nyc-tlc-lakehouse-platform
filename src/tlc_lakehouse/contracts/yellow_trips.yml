@@ -1,0 +1,26 @@
+# Data contract for the yellow taxi trip feed (Bronze -> Silver boundary).
+# Bump `version` on any rule change: it is part of the deterministic batch_id, so every
+# partition is re-validated and rebuilt downstream under the new rules.
+name: yellow_trips
+version: "1.0.0"
+owner: mobility-data-engineering
+columns:
+  vendor_id:          {nullable: true,  accepted: [1, 2, 6, 7]}
+  pickup_at:          {nullable: false}
+  dropoff_at:         {nullable: false}
+  passenger_count:    {nullable: true,  min: 0, max: 9}
+  trip_distance:      {nullable: false, min: 0, max: 500}
+  rate_code_id:       {nullable: true,  accepted: [1, 2, 3, 4, 5, 6, 99]}
+  store_and_fwd_flag: {nullable: true,  accepted: ["Y", "N"]}
+  pu_location_id:     {nullable: false, min: 1, max: 265}
+  do_location_id:     {nullable: false, min: 1, max: 265}
+  payment_type:       {nullable: true,  accepted: [0, 1, 2, 3, 4, 5, 6]}
+  fare_amount:        {nullable: false, min: 0, max: 5000}
+  total_amount:       {nullable: false, min: 0, max: 5000}
+row_rules:
+  - name: dropoff_before_pickup
+    sql: dropoff_at < pickup_at
+  - name: duration_over_24h
+    sql: dropoff_at > pickup_at + INTERVAL 24 HOUR
+  - name: outside_source_partition
+    sql: strftime(pickup_at, '%Y-%m') <> source_partition

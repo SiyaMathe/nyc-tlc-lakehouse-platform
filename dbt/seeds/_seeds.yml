@@ -1,0 +1,11 @@
+version: 2
+seeds:
+  - name: vendors
+    description: TLC technology providers (TLC yellow trip data dictionary). -1 = unknown member.
+    config: {column_types: {vendor_key: integer, vendor_name: varchar}}
+  - name: rate_codes
+    description: Final rate codes in effect at the end of the trip. -1 = unknown member.
+    config: {column_types: {rate_code_key: integer, rate_code_name: varchar}}
+  - name: payment_types
+    description: How the passenger paid. -1 = unknown member.
+    config: {column_types: {payment_type_key: integer, payment_type_name: varchar}}

@@ -1,0 +1,35 @@
+name: tlc
+version: "1.0.0"
+config-version: 2
+profile: tlc
+
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Rebuild only these months, e.g. --vars '{partitions: ["2021-02"]}' after a backfill.
+  # Unset: incremental models rebuild every month whose Silver batch_id changed.
+  partitions: []
+
+models:
+  tlc:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: ephemeral
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  tlc:
+    +schema: reference
+
+snapshots:
+  tlc:
+    +schema: snapshots

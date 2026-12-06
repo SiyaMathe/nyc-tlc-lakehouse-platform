@@ -1,0 +1,9 @@
+tlc:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('TLC_DATA_DIR', '../data') }}/warehouse.duckdb"
+      threads: 4
+      settings:
+        memory_limit: "4GB"   # right-size: cap memory instead of letting a query grab the box

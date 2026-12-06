@@ -1,0 +1,25 @@
+-- Analyst-facing staging: drops the restricted trip_key; trip_token is the only identifier.
+select
+    trip_token,
+    batch_id,
+    pickup_year_month,
+    coalesce(vendor_id, -1)       as vendor_key,
+    pickup_at,
+    dropoff_at,
+    passenger_count,
+    trip_distance,
+    coalesce(rate_code_id, -1)    as rate_code_key,
+    store_and_fwd_flag = 'Y'      as is_store_and_forward,
+    pu_location_id,
+    do_location_id,
+    coalesce(payment_type, -1)    as payment_type_key,
+    fare_amount,
+    extra,
+    mta_tax,
+    tip_amount,
+    tolls_amount,
+    improvement_surcharge,
+    congestion_surcharge,
+    airport_fee,
+    total_amount
+from {{ source('lake', 'silver_trips') }}

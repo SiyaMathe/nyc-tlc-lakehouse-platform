@@ -1,0 +1,145 @@
+version: 2
+
+models:
+  - name: fact_trips
+    description: >
+      Trip fact at one row per valid trip. Incremental partition-replace by pickup_year_month;
+      reconciled to Silver after every build (row count and total_amount, exact).
+    meta: {owner: mobility-analytics, classification: internal, sla: "available by 06:00 UTC after the monthly load", retention: "7 years"}
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: trip_token
+        data_type: varchar
+        description: "Keyed hash of the trip key; the only trip identifier outside restricted Silver."
+        data_tests:
+          - not_null
+          - unique
+      - name: pickup_year_month
+        data_type: varchar
+        description: "Partition key (YYYY-MM). Incremental unit for delete+insert."
+        data_tests:
+          - not_null
+      - name: batch_id
+        data_type: varchar
+        description: "Deterministic batch of the Silver partition this row came from (lineage)."
+        data_tests:
+          - not_null
+      - name: pickup_date_key
+        data_type: integer
+        description: "FK to dim_date."
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_key}}
+      - name: pickup_hour
+        data_type: integer
+        description: "Pickup hour 0-23. Exact timestamps are generalised away for privacy."
+        data_tests:
+          - accepted_values: {arguments: {values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]}}
+      - name: vendor_key
+        data_type: integer
+        description: "FK to dim_vendor (-1 unknown)."
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_vendor'), field: vendor_key}}
+      - name: rate_code_key
+        data_type: integer
+        description: "FK to dim_rate_code (-1 unknown)."
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_rate_code'), field: rate_code_key}}
+      - name: payment_type_key
+        data_type: integer
+        description: "FK to dim_payment_type (-1 unknown)."
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_payment_type'), field: payment_type_key}}
+      - name: pickup_zone_sk
+        data_type: varchar
+        description: "FK to dim_zone, version valid at pickup time."
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_zone'), field: zone_sk}}
+      - name: dropoff_zone_sk
+        data_type: varchar
+        description: "FK to dim_zone, version valid at pickup time."
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_zone'), field: zone_sk}}
+      - name: passenger_count
+        data_type: integer
+        description: "Driver-entered passenger count (nullable in source)."
+      - name: trip_distance
+        data_type: double
+        description: "Miles reported by the taximeter."
+      - name: duration_minutes
+        data_type: double
+        description: "Drop-off minus pickup, in minutes."
+      - name: avg_speed_mph
+        data_type: double
+        description: "Distance / duration; null for zero-duration trips."
+      - name: fare_amount
+        data_type: decimal(12,2)
+        description: "Time-and-distance fare."
+      - name: extra
+        data_type: decimal(12,2)
+        description: "Rush hour and overnight surcharges."
+      - name: mta_tax
+        data_type: decimal(12,2)
+        description: "MTA tax."
+      - name: tip_amount
+        data_type: decimal(12,2)
+        description: "Tip (credit card tips only; cash tips are not recorded)."
+      - name: tolls_amount
+        data_type: decimal(12,2)
+        description: "Tolls paid."
+      - name: improvement_surcharge
+        data_type: decimal(12,2)
+        description: "Improvement surcharge."
+      - name: congestion_surcharge
+        data_type: decimal(12,2)
+        description: "NYS congestion surcharge."
+      - name: airport_fee
+        data_type: decimal(12,2)
+        description: "Airport fee (null before the fee existed or in sources without it)."
+      - name: total_amount
+        data_type: decimal(12,2)
+        description: "Total charged, excluding cash tips."
+        data_tests:
+          - not_null
+      - name: is_airport_trip
+        data_type: boolean
+        description: "Pickup or drop-off in an airport zone."
+
+  - name: dim_zone
+    description: SCD Type 2 taxi zones; first version back-dated so every trip resolves.
+    meta: {owner: mobility-data-engineering, classification: public}
+    data_tests:
+      - one_current_version_per_key: {arguments: {key: location_id}}
+    columns:
+      - name: zone_sk
+        data_tests: [unique, not_null]
+
+  - name: dim_date
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+
+  - name: dim_vendor
+    columns:
+      - name: vendor_key
+        data_tests: [unique, not_null]
+
+  - name: dim_rate_code
+    columns:
+      - name: rate_code_key
+        data_tests: [unique, not_null]
+
+  - name: dim_payment_type
+    columns:
+      - name: payment_type_key
+        data_tests: [unique, not_null]
+
+  - name: agg_zone_daily
+    description: Daily revenue per pickup zone, for dashboards (avoids scanning fact_trips).
+    meta: {owner: mobility-analytics, classification: internal}
+    columns:
+      - name: trips
+        data_tests: [not_null, non_negative]

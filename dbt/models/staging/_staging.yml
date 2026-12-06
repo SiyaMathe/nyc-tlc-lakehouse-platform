@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: stg_tlc__trips
+    description: One row per valid trip. Restricted trip_key removed; amounts as DECIMAL(12,2).
+    columns:
+      - name: trip_token
+        data_tests: [not_null]
+      - name: vendor_key
+        data_tests:
+          - relationships: {arguments: {to: ref('vendors'), field: vendor_key}}
+      - name: rate_code_key
+        data_tests:
+          - relationships: {arguments: {to: ref('rate_codes'), field: rate_code_key}}
+      - name: payment_type_key
+        data_tests:
+          - relationships: {arguments: {to: ref('payment_types'), field: payment_type_key}}
+  - name: stg_tlc__zones
+    columns:
+      - name: location_id
+        data_tests: [unique, not_null]

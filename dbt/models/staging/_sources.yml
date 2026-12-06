@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: lake
+    description: Views over the current Delta snapshots, registered by `tlc ingest`.
+    schema: lake
+    tables:
+      - name: silver_trips
+        description: Contract-validated yellow taxi trips, one Delta partition per pickup month.
+        meta: {owner: mobility-data-engineering, classification: restricted,
+               reason: "exact pickup/drop-off times + zones are quasi-identifiers"}
+        columns:
+          - name: trip_token
+            data_tests: [not_null]
+          - name: pickup_year_month
+            data_tests: [not_null]
+      - name: zones
+        description: TLC taxi zone lookup (265 zones).
+        meta: {owner: mobility-data-engineering, classification: public}
+        columns:
+          - name: location_id
+            data_tests: [unique, not_null]

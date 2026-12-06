@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+data/*
+!data/.gitkeep
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+.DS_Store

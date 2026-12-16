@@ -299,7 +299,7 @@ erDiagram
 | `tests/test_dag.py` (2) | DAG imports under Airflow 3.3.2, task order, retry policy |
 | dbt tests (54 nodes) | Unique and not-null keys, relationships on every FK, accepted values, SCD2 one-current-version and no-overlap, **fact reconciles to Silver**, **aggregate reconciles to fact** |
 
-CI ([`ci.yml`](.github/workflows/ci.yml)) runs ruff, `dbt parse`, catalog governance, pytest
+CI ([`ci.yml`](.github/workflows/ci.yml)) runs ruff, `mypy --strict`, `dbt parse`, catalog governance, pytest
 (including the dbt build) and DAG integrity with the official Airflow constraints. The
 [E2E workflow](.github/workflows/e2e-real-data.yml) runs monthly on real official Parquet.
 
@@ -328,7 +328,9 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs ruff, `dbt parse`, catalog govern
    Databricks SQL or Snowflake; clustering on `pickup_at`; Airflow on Kubernetes or a managed
    service; alert routing to on-call. The partition model, contract, reconciliation and
    runbook all stay the same.
-8. **What's deliberately not here?** Streaming (the source is monthly), row-level CDC, a
+8. **Why no class hierarchies?** Pure functions and frozen dataclasses fit a batch pipeline;
+   interfaces belong where implementations genuinely vary. See [docs/DESIGN.md](docs/DESIGN.md).
+9. **What's deliberately not here?** Streaming (the source is monthly), row-level CDC, a
    managed catalog like Unity Catalog or DataHub (the YAML catalog shows the same metadata
    contract), and secret management beyond environment variables.
 
@@ -344,6 +346,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs ruff, `dbt parse`, catalog govern
 │   ├── alerts.py         JSON log + meta.alerts + webhook; exit codes
 │   ├── recovery.py       history, as-of reads, RESTORE rollback, watermark rebuild
 │   ├── warehouse.py      DuckDB meta.* tables and lake.* views over Delta snapshots
+│   ├── db.py             typed single-row query helper
 │   ├── benchmark.py      layout benchmarks with Parquet-metadata scan profiles
 │   ├── maintenance.py    OPTIMIZE / Z-order / VACUUM
 │   ├── catalog.py        governance validation
@@ -353,6 +356,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs ruff, `dbt parse`, catalog govern
 ├── catalog/catalog.yml   machine-readable catalog
 ├── benchmarks/           RESULTS.md, results.json
 ├── tests/                unit, integration, dbt end-to-end, DAG
+├── docs/DESIGN.md        why the code is mostly functional; where interfaces would go
 └── .github/workflows/    ci.yml, e2e-real-data.yml
 ```
 

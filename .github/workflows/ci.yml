@@ -22,6 +22,8 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check src tests orchestration
       - run: ruff format --check src tests orchestration
+      - name: Type check (mypy --strict)
+        run: mypy
       - name: dbt parse (compiles every model, test and snapshot)
         run: cd dbt && dbt parse --profiles-dir .
       - name: Catalog governance (classification, no restricted columns in marts)

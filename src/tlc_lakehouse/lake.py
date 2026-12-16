@@ -13,12 +13,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import duckdb
 import pyarrow as pa
 from deltalake import DeltaTable, WriterProperties, write_deltalake
 
 from tlc_lakehouse.contracts import Contract
+from tlc_lakehouse.db import fetch_one
 from tlc_lakehouse.partitions import YearMonth
 from tlc_lakehouse.sources import canonical_select
 
@@ -126,12 +128,18 @@ def build_silver(
     return SilverStats(silver.num_rows, quarantine.num_rows, silver_version, quarantine_version)
 
 
-def layer_profile(con: duckdb.DuckDBPyConnection, uri: str, column: str, ym: YearMonth) -> dict:
-    data = read_partition(uri, column, ym)  # noqa: F841 - used by DuckDB
-    row = con.execute("""
-        SELECT count(*), min(pickup_at), max(pickup_at), sum(total_amount), sum(fare_amount)
-        FROM data
-    """).fetchone()
+def layer_profile(con: duckdb.DuckDBPyConnection, uri: str, column: str, ym: YearMonth) -> dict[str, Any]:
+    con.register("layer_profile_data", read_partition(uri, column, ym))
+    try:
+        row = fetch_one(
+            con,
+            """
+            SELECT count(*), min(pickup_at), max(pickup_at), sum(total_amount), sum(fare_amount)
+            FROM layer_profile_data
+        """,
+        )
+    finally:
+        con.unregister("layer_profile_data")
     return {
         "rows": row[0],
         "min_pickup": row[1],

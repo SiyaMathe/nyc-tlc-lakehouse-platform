@@ -16,6 +16,7 @@ from deltalake import DeltaTable
 
 from tlc_lakehouse import warehouse
 from tlc_lakehouse.config import Settings
+from tlc_lakehouse.db import fetch_one
 
 
 def history(uri: str, limit: int = 20) -> list[dict[str, Any]]:
@@ -34,8 +35,10 @@ def history(uri: str, limit: int = 20) -> list[dict[str, Any]]:
 
 def count_as_of(uri: str, version: int, column: str, partition: str) -> int:
     table = DeltaTable(uri, version=version)
-    data = table.to_pyarrow_dataset().to_table(columns=[column])  # noqa: F841
-    return duckdb.sql(f"SELECT count(*) FROM data WHERE {column} = '{partition}'").fetchall()[0][0]
+    data = table.to_pyarrow_dataset().to_table(columns=[column])
+    con = duckdb.connect()
+    con.register("data", data)
+    return int(fetch_one(con, f"SELECT count(*) FROM data WHERE {column} = ?", [partition])[0])
 
 
 def rollback(settings: Settings, layer: str, version: int) -> int:

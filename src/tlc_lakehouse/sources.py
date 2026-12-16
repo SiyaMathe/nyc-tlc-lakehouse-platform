@@ -15,9 +15,11 @@ import logging
 import shutil
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 import duckdb
 
+from tlc_lakehouse.db import fetch_one
 from tlc_lakehouse.partitions import YearMonth
 from tlc_lakehouse.retry import retry
 
@@ -124,12 +126,15 @@ def canonical_select(con: duckdb.DuckDBPyConnection, path: Path) -> str:
     return f"SELECT {', '.join(exprs)}, row_number() OVER () AS source_row_number FROM {reader}"
 
 
-def source_profile(con: duckdb.DuckDBPyConnection, path: Path) -> dict:
+def source_profile(con: duckdb.DuckDBPyConnection, path: Path) -> dict[str, Any]:
     """Row count, timestamp bounds and money totals straight from the source file."""
-    row = con.execute(f"""
+    row = fetch_one(
+        con,
+        f"""
         SELECT count(*), min(pickup_at), max(pickup_at), sum(total_amount), sum(fare_amount)
         FROM ({canonical_select(con, path)})
-    """).fetchone()
+    """,
+    )
     return {
         "rows": row[0],
         "min_pickup": row[1],

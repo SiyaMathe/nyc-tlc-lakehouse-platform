@@ -9,6 +9,7 @@ import argparse
 import json
 import logging
 import sys
+from collections.abc import Sequence
 
 from tlc_lakehouse import checks, recovery, warehouse
 from tlc_lakehouse.alerts import Alert, Severity, emit
@@ -17,7 +18,7 @@ from tlc_lakehouse.partitions import parse_range
 from tlc_lakehouse.pipeline import PipelineCheckFailed, run_range
 
 
-def _print(rows: list[dict] | list[tuple]) -> None:
+def _print(rows: Sequence[object]) -> None:
     for row in rows:
         print(json.dumps(row, default=str) if isinstance(row, dict) else row)
 

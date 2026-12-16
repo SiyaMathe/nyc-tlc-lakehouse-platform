@@ -10,12 +10,14 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from deltalake import DeltaTable
 
 
 def optimize(
     uri: str, z_order: tuple[str, ...] = ("pickup_at",), target_size: int = 128 * 1024 * 1024
-) -> dict:
+) -> dict[str, Any]:
     table = DeltaTable(uri)
     files_before = len(table.file_uris())
     if z_order:

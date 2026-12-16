@@ -18,6 +18,7 @@ from tlc_lakehouse import checks, lake, sources, warehouse
 from tlc_lakehouse.alerts import Alert, Severity, emit
 from tlc_lakehouse.config import Settings
 from tlc_lakehouse.contracts import load_contract
+from tlc_lakehouse.db import fetch_one
 from tlc_lakehouse.keys import batch_id as make_batch_id
 from tlc_lakehouse.keys import file_sha256, new_run_id
 from tlc_lakehouse.partitions import YearMonth
@@ -116,9 +117,9 @@ def run_partition(
             raise PipelineCheckFailed(critical)
 
         warehouse.register_lake(con, silver_uri, quarantine_uri, zones)
-        max_pickup = con.execute(
-            "SELECT max(pickup_at) FROM lake.silver_trips WHERE pickup_year_month = ?", [str(ym)]
-        ).fetchone()[0]
+        max_pickup = fetch_one(
+            con, "SELECT max(pickup_at) FROM lake.silver_trips WHERE pickup_year_month = ?", [str(ym)]
+        )[0]
         con.execute("BEGIN TRANSACTION")
         in_tx = True
         con.execute(

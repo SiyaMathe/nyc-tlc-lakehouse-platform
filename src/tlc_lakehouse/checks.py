@@ -15,10 +15,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 import duckdb
 
 from tlc_lakehouse.alerts import Severity
+from tlc_lakehouse.db import fetch_one
 
 AMOUNT_TOLERANCE = Decimal("0.01")
 
@@ -49,7 +51,12 @@ def _sum(*values: Decimal | None) -> Decimal:
     return sum((v or Decimal(0) for v in values), Decimal(0))
 
 
-def reconcile_source_to_lake(source: dict, bronze: dict, silver: dict, quarantine: dict) -> list[CheckResult]:
+Profile = dict[str, Any]
+
+
+def reconcile_source_to_lake(
+    source: Profile, bronze: Profile, silver: Profile, quarantine: Profile
+) -> list[CheckResult]:
     return [
         _eq("source_vs_bronze.rows", source["rows"], bronze["rows"]),
         _eq("source_vs_bronze.min_pickup", source["min_pickup"], bronze["min_pickup"]),
@@ -66,16 +73,18 @@ def reconcile_source_to_lake(source: dict, bronze: dict, silver: dict, quarantin
 
 
 def reconcile_silver_to_marts(con: duckdb.DuckDBPyConnection, partition: str) -> list[CheckResult]:
-    silver = con.execute(
+    silver = fetch_one(
+        con,
         """SELECT count(*), sum(total_amount) FROM lake.silver_trips
                             WHERE pickup_year_month = ?""",
         [partition],
-    ).fetchone()
-    fact = con.execute(
+    )
+    fact = fetch_one(
+        con,
         """SELECT count(*), sum(total_amount) FROM marts.fact_trips
                           WHERE pickup_year_month = ?""",
         [partition],
-    ).fetchone()
+    )
     return [
         _eq("silver_vs_fact.rows", silver[0], fact[0]),
         _eq("silver_vs_fact.total_amount", silver[1], fact[1]),
@@ -123,7 +132,7 @@ def volume_anomaly(
 
 def freshness(con: duckdb.DuckDBPyConnection, max_hours: float, now: datetime | None = None) -> CheckResult:
     now = now or datetime.now()
-    last = con.execute("SELECT max(loaded_at) FROM meta.partition_watermarks").fetchone()[0]
+    last = fetch_one(con, "SELECT max(loaded_at) FROM meta.partition_watermarks")[0]
     if last is None:
         return CheckResult("sla.freshness", Severity.CRITICAL, False, f"<= {max_hours}h", "never loaded")
     age = (now - last).total_seconds() / 3600

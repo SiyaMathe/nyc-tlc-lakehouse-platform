@@ -2,7 +2,7 @@ SHELL := /bin/bash
 MONTHS ?= 2021-01..2021-03
 export TLC_DATA_DIR ?= $(CURDIR)/data
 
-.PHONY: setup ingest backfill dbt-build dbt-test reconcile sla benchmark compact catalog test lint run history
+.PHONY: setup ingest backfill dbt-build dbt-test reconcile sla benchmark compact catalog test lint typecheck run history
 
 setup:          ## create .venv with all dev tools
 	python -m venv .venv && .venv/bin/pip install -U pip && .venv/bin/pip install -e ".[dev]"
@@ -42,6 +42,10 @@ history:
 test:
 	pytest
 
+typecheck:      ## mypy --strict over src/
+	mypy
+
 lint:
 	ruff check src tests orchestration && ruff format --check src tests orchestration
+	mypy
 	cd dbt && dbt parse --profiles-dir .

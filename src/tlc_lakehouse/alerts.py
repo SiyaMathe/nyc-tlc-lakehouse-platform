@@ -12,6 +12,7 @@ import urllib.request
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from enum import IntEnum
+from typing import Any
 
 import duckdb
 
@@ -37,7 +38,7 @@ class Alert:
     message: str
     partition: str | None = None
     run_id: str | None = None
-    details: dict = field(default_factory=dict)
+    details: dict[str, Any] = field(default_factory=dict)
     raised_at: datetime = field(default_factory=lambda: datetime.now().replace(microsecond=0))
 
     def to_json(self) -> str:
